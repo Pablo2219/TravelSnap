@@ -23,7 +23,12 @@ fun View.applySystemBarsPadding() {
 /** Loads a photo from its URI, or shows the placeholder when the place has no photo. */
 fun ImageView.loadPhoto(uri: String?) {
     setImageDrawable(null)
-    if (uri != null) setImageURI(Uri.parse(uri))
+    try {
+        if (uri != null) setImageURI(Uri.parse(uri))
+    } catch (exception: SecurityException) {
+        // The user may revoke access to a photo after saving the place.
+        setImageDrawable(null)
+    }
     if (drawable == null) {
         setImageResource(R.drawable.ic_photo_placeholder)
     }

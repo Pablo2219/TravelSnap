@@ -8,10 +8,11 @@ import com.industriaop.travelsnap.domain.model.Province
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import kotlinx.coroutines.runBlocking
 
 class MemoryDataRepositoryTest {
     @Test
-    fun createsUpdatesAndDeletesById() {
+    fun createsUpdatesAndDeletesById() = runBlocking {
         val repository = MemoryDataRepository()
         val place = Place(
             name = "Test beach",
@@ -34,7 +35,7 @@ class MemoryDataRepositoryTest {
     }
 
     @Test
-    fun filtersByNameProvinceAndFavorites() {
+    fun filtersByNameProvinceAndFavorites() = runBlocking {
         val repository = MemoryDataRepository()
         val filter = PlaceFilter(query = "irazu", province = Province.CARTAGO, onlyFavorites = true)
         assertEquals(emptyList<Place>(), repository.getPlaces(filter))

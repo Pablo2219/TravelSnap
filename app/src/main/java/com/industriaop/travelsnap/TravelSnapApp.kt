@@ -1,5 +1,8 @@
 package com.industriaop.travelsnap
 
+import com.industriaop.travelsnap.data.local.AppDatabase
+import com.industriaop.travelsnap.data.local.PlaceRoomRepository
+import com.industriaop.travelsnap.domain.repository.PlaceRepository
 import android.app.Application
 import android.content.res.Configuration
 import androidx.appcompat.app.AppCompatDelegate
@@ -8,10 +11,14 @@ import com.industriaop.travelsnap.data.memory.MemoryDataRepository
 import com.industriaop.travelsnap.domain.model.AppLanguage
 import java.util.Locale
 
-/** Shares the in-memory repository between all activities. */
+/** Shares the local database and the demo user settings. */
 class TravelSnapApp : Application() {
 
     val repository: MemoryDataRepository by lazy { MemoryDataRepository() }
+
+    val placeRepository: PlaceRepository by lazy {
+        PlaceRoomRepository(AppDatabase.getDatabase(this).placeDao())
+    }
 
     override fun onCreate() {
         super.onCreate()

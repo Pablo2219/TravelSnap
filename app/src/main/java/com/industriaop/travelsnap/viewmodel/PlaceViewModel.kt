@@ -8,17 +8,17 @@ import com.industriaop.travelsnap.domain.model.PlaceFilter
 import com.industriaop.travelsnap.domain.repository.PlaceRepository
 
 class PlaceViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository: PlaceRepository = (application as TravelSnapApp).repository
+    private val repository: PlaceRepository = (application as TravelSnapApp).placeRepository
 
-    fun getPlaces(filter: PlaceFilter = PlaceFilter()) = repository.getPlaces(filter)
+    suspend fun getPlaces(filter: PlaceFilter = PlaceFilter()) = repository.getPlaces(filter)
 
-    fun getPlaceById(id: Long) = repository.getPlaceById(id)
+    suspend fun getPlaceById(id: Long) = repository.getPlaceById(id)
 
-    fun addPlace(place: Place) = repository.addPlace(place)
+    suspend fun addPlace(place: Place) = repository.addPlace(place)
 
-    fun updatePlace(place: Place) = repository.updatePlace(place)
+    suspend fun updatePlace(place: Place) = repository.updatePlace(place)
 
-    fun deletePlace(id: Long) = repository.deletePlace(id)
+    suspend fun deletePlace(id: Long) = repository.deletePlace(id)
 
-    fun toggleFavorite(id: Long) = repository.toggleFavorite(id)
+    suspend fun toggleFavorite(id: Long) = repository.toggleFavorite(id)
 }

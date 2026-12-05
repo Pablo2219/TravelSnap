@@ -2,6 +2,7 @@ package com.industriaop.travelsnap.ui.detail
 
 import android.content.Context
 import android.content.Intent
+import com.industriaop.travelsnap.util.runDatabaseAction
 import android.os.Bundle
 import android.view.View
 import android.widget.ImageButton
@@ -80,8 +81,10 @@ class PlaceDetailActivity : AppCompatActivity() {
         rvGallery.adapter = galleryAdapter
         btnBack.setOnClickListener { finish() }
         btnFavorite.setOnClickListener {
-            viewModel.toggleFavorite(placeId)
-            loadPlace()
+            runDatabaseAction {
+                viewModel.toggleFavorite(placeId)
+                loadPlace()
+            }
         }
         btnEdit.setOnClickListener {
             startActivity(PlaceFormActivity.newIntent(this, placeId))
@@ -95,15 +98,18 @@ class PlaceDetailActivity : AppCompatActivity() {
     }
 
     private fun loadPlace() {
-        val place = viewModel.getPlaceById(placeId)
-        if (place == null) {
-            if (!hasShownPlace) {
-                Toast.makeText(this, R.string.msg_place_not_found, Toast.LENGTH_SHORT).show()
+        runDatabaseAction {
+            val place = viewModel.getPlaceById(placeId)
+            if (place == null) {
+                if (!hasShownPlace) {
+                    Toast.makeText(this, R.string.msg_place_not_found, Toast.LENGTH_SHORT).show()
+                }
+                finish()
+                return@runDatabaseAction
             }
-            finish()
-            return
+            bindPlace(place)
+
         }
-        bindPlace(place)
     }
 
     private fun bindPlace(place: Place) {
@@ -133,14 +139,19 @@ class PlaceDetailActivity : AppCompatActivity() {
     }
 
     private fun confirmDelete() {
-        val place = viewModel.getPlaceById(placeId) ?: return
-        showConfirmation(
-            this, R.string.dialog_delete_title,
-            getString(R.string.dialog_delete_message, place.name), R.string.button_delete
-        ) {
-            viewModel.deletePlace(placeId)
-            Toast.makeText(this, R.string.msg_place_deleted, Toast.LENGTH_SHORT).show()
-            finish()
+        runDatabaseAction {
+            val place = viewModel.getPlaceById(placeId) ?: return@runDatabaseAction
+            showConfirmation(
+                this, R.string.dialog_delete_title,
+                getString(R.string.dialog_delete_message, place.name), R.string.button_delete
+            ) {
+                runDatabaseAction {
+                    viewModel.deletePlace(placeId)
+                    Toast.makeText(this, R.string.msg_place_deleted, Toast.LENGTH_SHORT).show()
+                    finish()
+                }
+            }
+
         }
     }
 

@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.industriaop.travelsnap.util.runDatabaseAction
 import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
@@ -80,7 +81,14 @@ class PlaceFormActivity : AppCompatActivity() {
 
     private val pickPhoto =
         registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            if (uri != null) addPhoto(uri.toString())
+            if (uri != null) {
+                try {
+                    contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    addPhoto(uri.toString())
+                } catch (exception: SecurityException) {
+                    Toast.makeText(this, R.string.msg_photo_access_error, Toast.LENGTH_SHORT).show()
+                }
+            }
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -120,9 +128,16 @@ class PlaceFormActivity : AppCompatActivity() {
         setupFields()
         val placeId = savedInstanceState?.getLong(EXTRA_PLACE_ID, NO_ID)
             ?: intent.getLongExtra(EXTRA_PLACE_ID, NO_ID)
-        if (placeId != NO_ID && !loadPlace(placeId)) {
-            finish()
-            return
+        if (placeId != NO_ID) {
+            runDatabaseAction {
+                setDatabaseBusy(true)
+                try {
+                    if (!loadPlace(placeId)) finish()
+                    else if (savedInstanceState != null) restoreDraft(savedInstanceState)
+                } finally {
+                    setDatabaseBusy(false)
+                }
+            }
         }
         val savedPhotos = savedInstanceState?.getStringArrayList(KEY_PHOTOS)
         if (savedPhotos != null) {
@@ -141,6 +156,26 @@ class PlaceFormActivity : AppCompatActivity() {
         cameraUri?.let { outState.putString(KEY_CAMERA_URI, it.toString()) }
         outState.putLong(EXTRA_PLACE_ID, originalPlace?.id ?: NO_ID)
         outState.putStringArrayList(KEY_PHOTOS, ArrayList(photoUris))
+        outState.putString("draftName", etName.text.toString())
+        outState.putString("draftDescription", etDescription.text.toString())
+        outState.putString("draftCategory", acCategory.text.toString())
+        outState.putString("draftProvince", acProvince.text.toString())
+        outState.putString("draftLatitude", etLatitude.text.toString())
+        outState.putString("draftLongitude", etLongitude.text.toString())
+        outState.putBoolean("draftFavorite", switchFavorite.isChecked)
+    }
+
+    private fun restoreDraft(state: Bundle) {
+        etName.setText(state.getString("draftName"))
+        etDescription.setText(state.getString("draftDescription"))
+        acCategory.setText(state.getString("draftCategory"), false)
+        acProvince.setText(state.getString("draftProvince"), false)
+        etLatitude.setText(state.getString("draftLatitude"))
+        etLongitude.setText(state.getString("draftLongitude"))
+        switchFavorite.isChecked = state.getBoolean("draftFavorite")
+        photoUris.clear()
+        photoUris.addAll(state.getStringArrayList(KEY_PHOTOS) ?: emptyList())
+        showPhotos()
     }
 
     private fun setupPhotos() {
@@ -189,10 +224,13 @@ class PlaceFormActivity : AppCompatActivity() {
             return
         }
         tilSearchPlaceId.error = null
-        loadPlace(id)
+        runDatabaseAction {
+            setDatabaseBusy(true)
+            try { loadPlace(id) } finally { setDatabaseBusy(false) }
+        }
     }
 
-    private fun loadPlace(id: Long): Boolean {
+    private suspend fun loadPlace(id: Long): Boolean {
         val place = viewModel.getPlaceById(id)
         if (place == null) {
             Toast.makeText(this, R.string.msg_place_not_found, Toast.LENGTH_SHORT).show()
@@ -247,7 +285,7 @@ class PlaceFormActivity : AppCompatActivity() {
 
     private fun launchCamera() {
         try {
-            val photosDir = File(cacheDir, "photos").apply { mkdirs() }
+            val photosDir = File(filesDir, "photos").apply { mkdirs() }
             val file = File.createTempFile("travelsnap_", ".jpg", photosDir)
             val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
             cameraUri = uri
@@ -305,17 +343,13 @@ class PlaceFormActivity : AppCompatActivity() {
         )
 
         if (previous == null) {
-            viewModel.addPlace(place)
-            Toast.makeText(this, R.string.msg_place_created, Toast.LENGTH_SHORT).show()
-            finish()
+            storePlace(place, false)
         } else {
             showConfirmation(
                 this, R.string.dialog_update_title,
                 getString(R.string.dialog_update_message, previous.name), R.string.button_save
             ) {
-                viewModel.updatePlace(place)
-                Toast.makeText(this, R.string.msg_place_updated, Toast.LENGTH_SHORT).show()
-                finish()
+                storePlace(place, true)
             }
         }
     }
@@ -326,9 +360,32 @@ class PlaceFormActivity : AppCompatActivity() {
             this, R.string.dialog_delete_title,
             getString(R.string.dialog_delete_message, place.name), R.string.button_delete
         ) {
-            viewModel.deletePlace(place.id)
-            Toast.makeText(this, R.string.msg_place_deleted, Toast.LENGTH_SHORT).show()
-            finish()
+            runDatabaseAction {
+                setDatabaseBusy(true)
+                try {
+                    viewModel.deletePlace(place.id)
+                    Toast.makeText(this, R.string.msg_place_deleted, Toast.LENGTH_SHORT).show()
+                    finish()
+                } finally { setDatabaseBusy(false) }
+            }
+        }
+    }
+
+    private fun setDatabaseBusy(busy: Boolean) {
+        btnSave.isEnabled = !busy
+        btnDeletePlace.isEnabled = !busy
+        btnSearchPlace.isEnabled = !busy
+    }
+
+    private fun storePlace(place: Place, editing: Boolean) {
+        runDatabaseAction {
+            setDatabaseBusy(true)
+            try {
+                if (editing) viewModel.updatePlace(place) else viewModel.addPlace(place)
+                Toast.makeText(this, if (editing) R.string.msg_place_updated
+                    else R.string.msg_place_created, Toast.LENGTH_SHORT).show()
+                finish()
+            } finally { setDatabaseBusy(false) }
         }
     }
 

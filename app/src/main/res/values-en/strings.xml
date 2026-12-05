@@ -135,4 +135,6 @@
     <string name="login_demo_hint">Demo account: %1$s / %2$s</string>
     <string name="map_placeholder">The interactive map will be available soon. Tap a place to see its card.</string>
     <string name="msg_camera_unavailable">No camera app was found.</string>
+    <string name="msg_database_error">Could not complete the database operation. Please try again.</string>
+    <string name="msg_photo_access_error">Could not keep access to this photo. Please select another image.</string>
 </resources>

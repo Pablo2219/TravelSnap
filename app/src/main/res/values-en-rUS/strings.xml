@@ -124,4 +124,6 @@
     <string name="language_english">English</string>
     <string name="language_spanish">Spanish</string>
     <string name="settings_logout">Sign out</string>
+    <string name="msg_database_error">Could not complete the database operation. Please try again.</string>
+    <string name="msg_photo_access_error">Could not keep access to this photo. Please select another image.</string>
 </resources>

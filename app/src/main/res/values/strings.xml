@@ -135,4 +135,6 @@
     <string name="login_demo_hint">Cuenta de prueba: %1$s / %2$s</string>
     <string name="map_placeholder">El mapa interactivo estará disponible próximamente. Toca un lugar para ver su ficha.</string>
     <string name="msg_camera_unavailable">No se encontró una aplicación de cámara.</string>
+    <string name="msg_database_error">No se pudo completar la operación en la base de datos. Intente de nuevo.</string>
+    <string name="msg_photo_access_error">No se pudo conservar el acceso a la fotografía. Seleccione otra imagen.</string>
 </resources>

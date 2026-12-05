@@ -27,7 +27,7 @@ class MemoryDataRepository : PlaceRepository, UserRepository {
 
     // Places: simple in-memory CRUD operations
 
-    override fun getPlaces(filter: PlaceFilter): List<Place> {
+    override suspend fun getPlaces(filter: PlaceFilter): List<Place> {
         val query = TextUtils.normalize(filter.query)
         val filtered = places.filter { place ->
             (query.isEmpty() || TextUtils.normalize(place.name).contains(query)) &&
@@ -42,25 +42,25 @@ class MemoryDataRepository : PlaceRepository, UserRepository {
         }
     }
 
-    override fun getPlaceById(id: Long): Place? =
+    override suspend fun getPlaceById(id: Long): Place? =
         places.firstOrNull { it.id == id }
 
-    override fun addPlace(place: Place): Long {
+    override suspend fun addPlace(place: Place): Long {
         val id = nextId++
         places.add(place.copy(id = id))
         return id
     }
 
-    override fun updatePlace(place: Place) {
+    override suspend fun updatePlace(place: Place) {
         val index = places.indexOfFirst { it.id == place.id }
         if (index >= 0) places[index] = place
     }
 
-    override fun deletePlace(id: Long) {
+    override suspend fun deletePlace(id: Long) {
         places.removeAll { it.id == id }
     }
 
-    override fun toggleFavorite(id: Long) {
+    override suspend fun toggleFavorite(id: Long) {
         val index = places.indexOfFirst { it.id == id }
         if (index >= 0) {
             val place = places[index]

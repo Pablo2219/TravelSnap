@@ -1,5 +1,7 @@
 package com.industriaop.travelsnap
 
+import com.industriaop.travelsnap.util.runDatabaseAction
+import kotlinx.coroutines.Job
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -63,6 +65,7 @@ class MainActivity : AppCompatActivity() {
     private var favoritesOnly = false
     private var selectedSort = SortOrder.NAME_ASC
     private var isRendering = false
+    private var refreshJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -117,8 +120,11 @@ class MainActivity : AppCompatActivity() {
         adapter = PlaceAdapter(
             onClick = { startActivity(PlaceDetailActivity.newIntent(this, it.id)) },
             onFavoriteClick = {
-                viewModel.toggleFavorite(it.id)
-                refreshPlaces()
+                val id = it.id
+                runDatabaseAction {
+                    viewModel.toggleFavorite(id)
+                    refreshPlaces()
+                }
             },
             onEditClick = { startActivity(PlaceFormActivity.newIntent(this, it.id)) },
             onDeleteClick = ::confirmDelete
@@ -193,37 +199,41 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshPlaces() {
-        if (!::acProvince.isInitialized) return
-        val filter = PlaceFilter(
-            query = searchText,
-            category = selectedCategory,
-            province = selectedProvince,
-            onlyFavorites = favoritesOnly,
-            sortOrder = selectedSort
-        )
-        val places = viewModel.getPlaces(filter)
-        adapter.updatePlaces(places)
+        refreshJob?.cancel()
+        refreshJob = runDatabaseAction {
+            if (!::acProvince.isInitialized) return@runDatabaseAction
+            val filter = PlaceFilter(
+                query = searchText,
+                category = selectedCategory,
+                province = selectedProvince,
+                onlyFavorites = favoritesOnly,
+                sortOrder = selectedSort
+            )
+            val places = viewModel.getPlaces(filter)
+            adapter.updatePlaces(places)
 
-        isRendering = true
-        categoryChips.forEach { (category, chip) ->
-            chip.isChecked = category == selectedCategory
+            isRendering = true
+            categoryChips.forEach { (category, chip) ->
+                chip.isChecked = category == selectedCategory
+            }
+            chipFavorites.isChecked = favoritesOnly
+            acProvince.setText(
+                getString(selectedProvince?.labelRes() ?: R.string.filter_all),
+                false
+            )
+            acSort.setText(getString(selectedSort.labelRes()), false)
+
+            val filtersActive = filter.isActive
+            btnClearFilters.isVisible = filtersActive
+            emptyState.isVisible = places.isEmpty()
+            rvPlaces.isVisible = places.isNotEmpty()
+            tvEmptyTitle.isVisible = !filtersActive
+            tvEmptyMessage.setText(
+                if (filtersActive) R.string.no_results else R.string.empty_places_message
+            )
+            isRendering = false
+
         }
-        chipFavorites.isChecked = favoritesOnly
-        acProvince.setText(
-            getString(selectedProvince?.labelRes() ?: R.string.filter_all),
-            false
-        )
-        acSort.setText(getString(selectedSort.labelRes()), false)
-
-        val filtersActive = filter.isActive
-        btnClearFilters.isVisible = filtersActive
-        emptyState.isVisible = places.isEmpty()
-        rvPlaces.isVisible = places.isNotEmpty()
-        tvEmptyTitle.isVisible = !filtersActive
-        tvEmptyMessage.setText(
-            if (filtersActive) R.string.no_results else R.string.empty_places_message
-        )
-        isRendering = false
     }
 
     private fun confirmDelete(place: Place) {
@@ -231,9 +241,11 @@ class MainActivity : AppCompatActivity() {
             this, R.string.dialog_delete_title,
             getString(R.string.dialog_delete_message, place.name), R.string.button_delete
         ) {
-            viewModel.deletePlace(place.id)
-            refreshPlaces()
-            Toast.makeText(this, R.string.msg_place_deleted, Toast.LENGTH_SHORT).show()
+            runDatabaseAction {
+                viewModel.deletePlace(place.id)
+                refreshPlaces()
+                Toast.makeText(this, R.string.msg_place_deleted, Toast.LENGTH_SHORT).show()
+            }
         }
     }
 }

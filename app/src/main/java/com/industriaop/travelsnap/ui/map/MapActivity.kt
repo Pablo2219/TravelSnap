@@ -1,5 +1,6 @@
 package com.industriaop.travelsnap.ui.map
 
+import com.industriaop.travelsnap.util.runDatabaseAction
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -67,13 +68,16 @@ class MapActivity : AppCompatActivity() {
     }
 
     private fun refreshPlaces() {
-        val places = viewModel.getPlaces()
-        tvNoPlaces.isVisible = places.isEmpty()
-        renderMarkers(places)
-        val selectedPlace = places.firstOrNull { it.id == selectedPlaceId }
-        if (selectedPlace == null) selectedPlaceId = null
-        chipsByPlaceId.forEach { (id, chip) -> chip.isChecked = id == selectedPlaceId }
-        renderSelectedCard(selectedPlace)
+        runDatabaseAction {
+            val places = viewModel.getPlaces()
+            tvNoPlaces.isVisible = places.isEmpty()
+            renderMarkers(places)
+            val selectedPlace = places.firstOrNull { it.id == selectedPlaceId }
+            if (selectedPlace == null) selectedPlaceId = null
+            chipsByPlaceId.forEach { (id, chip) -> chip.isChecked = id == selectedPlaceId }
+            renderSelectedCard(selectedPlace)
+
+        }
     }
 
     private fun renderMarkers(places: List<Place>) {
