@@ -1,16 +1,11 @@
 package com.industriaop.travelsnap.ui.common
 
-import android.content.Context
 import android.net.Uri
 import android.view.View
 import android.widget.ImageView
-import android.widget.Toast
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import com.bumptech.glide.Glide
 import com.industriaop.travelsnap.R
-import com.industriaop.travelsnap.util.MessageType
-import com.industriaop.travelsnap.util.UiMessage
 import java.text.DateFormat
 import java.util.Date
 
@@ -27,24 +22,16 @@ fun View.applySystemBarsPadding() {
 
 /** Loads a photo from its URI, or shows the placeholder when the place has no photo. */
 fun ImageView.loadPhoto(uri: String?) {
-    if (uri == null) {
-        Glide.with(this).clear(this)
-        setImageResource(R.drawable.ic_photo_placeholder)
-    } else {
-        Glide.with(this)
-            .load(Uri.parse(uri))
-            .centerCrop()
-            .placeholder(R.drawable.ic_photo_placeholder)
-            .error(R.drawable.ic_photo_placeholder)
-            .into(this)
+    setImageDrawable(null)
+    try {
+        if (uri != null) setImageURI(Uri.parse(uri))
+    } catch (exception: SecurityException) {
+        // The user may revoke access to a photo after saving the place.
+        setImageDrawable(null)
     }
-}
-
-/** Shows a [UiMessage] coming from a ViewModel as a Toast. */
-fun UiMessage.show(context: Context) {
-    val text = context.getString(resId, *args.toTypedArray())
-    val duration = if (type == MessageType.ERROR) Toast.LENGTH_LONG else Toast.LENGTH_SHORT
-    Toast.makeText(context, text, duration).show()
+    if (drawable == null) {
+        setImageResource(R.drawable.ic_photo_placeholder)
+    }
 }
 
 /** Formats an epoch-millis timestamp as a short date in the current language. */

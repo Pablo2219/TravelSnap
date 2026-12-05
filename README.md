@@ -1,101 +1,84 @@
 # TravelSnap — Tus lugares, tus momentos
 
-## Descripción del proyecto
+Aplicación Android para registrar lugares turísticos, consultar sus datos y organizar futuras visitas. Proyecto individual de Pablo.
 
-TravelSnap es una aplicación móvil diseñada para registrar, organizar y explorar lugares turísticos y naturales. Permite a los usuarios guardar información de sus destinos favoritos, adjuntar fotografías, aplicar filtros personalizados y visualizar las ubicaciones en un mapa.
+## Tarea 6
 
-La aplicación busca facilitar la planificación de visitas a lugares como playas, montañas, volcanes, cascadas y parques naturales.
+Se agregó una base de datos local con Room. Los lugares ya no dependen de la lista en memoria: se conservan al cerrar el proceso y volver a abrir la aplicación.
 
-**Tipo de proyecto:** Aplicación móvil Android.
+La estructura sigue los ejemplos de base de datos del curso:
 
-**Modalidad:** Individual.
+- `PlaceEntity`: tabla `places`, con ID numérico autogenerado.
+- `PlaceDao`: consultas para crear, buscar, listar, actualizar y eliminar.
+- `Converters`: guarda categoría, provincia y referencias de fotografías.
+- `AppDatabase`: abre `travelsnap_database`, versión 1.
+- `PlaceRoomRepository`: conecta el DAO con el modelo y conserva los filtros existentes.
+- `PlaceViewModel`: permite a las Activities usar el repositorio.
 
-## Objetivo general
+Las consultas usan métodos `suspend` y se llaman desde el ciclo de vida de la Activity para no bloquear la pantalla. No se utiliza Flow. Se mantienen Kotlin, layouts XML, `findViewById`, Intents y diálogos de confirmación.
 
-Desarrollar una aplicación móvil que permita gestionar lugares turísticos mediante operaciones CRUD, filtros personalizados, acceso a imágenes del dispositivo y visualización de ubicaciones geográficas.
+## Funcionalidades completadas
 
-## Funcionalidades principales
+- Crear lugares con nombre, descripción, categoría, provincia y coordenadas.
+- Consultar la lista y el detalle, donde aparece el ID generado.
+- Buscar por ID en el formulario para cargar el lugar en modo edición.
+- Actualizar y eliminar con diálogo de confirmación. Cancelar conserva los datos.
+- Validar los campos y las coordenadas antes de guardar.
+- Guardar los lugares, favoritos, fecha de creación y referencias de fotos en Room.
+- Buscar por nombre, filtrar por categoría, provincia y favoritos, y ordenar por nombre.
+- Mantener las opciones existentes de cámara y galería. Las nuevas fotos de cámara se guardan en archivos internos, no en caché; se conserva el permiso de lectura de las imágenes seleccionadas.
+- Mostrar las coordenadas en la vista local de ubicaciones.
+- Textos en español e inglés y selección de tema durante la sesión.
 
-### 1. Gestión de lugares (CRUD)
-- Crear nuevos lugares turísticos.
-- Consultar la información de cada lugar.
-- Actualizar los datos registrados.
-- Eliminar lugares mediante un diálogo de confirmación.
+La base de datos comienza vacía. Los ejemplos de la antigua lista en memoria no se insertan automáticamente ni se recuperan después de borrar un lugar. El usuario de demostración y sus preferencias todavía se mantienen en memoria.
 
-### 2. Lista y filtros personalizados
-- Buscar lugares por nombre.
-- Filtrar por categoría y ubicación.
-- Filtrar por provincia.
-- Mostrar lugares favoritos.
-- Ordenar los resultados por nombre.
+## Funcionalidades pendientes
 
-### 3. Cámara y galería
-- Seleccionar imágenes desde la galería.
-- Capturar fotografías cuando el dispositivo y los permisos lo permitan.
-- Asociar imágenes con cada lugar turístico.
+- Integrar un proveedor real de mapas; la pantalla actual es una vista local de coordenadas y marcadores simulados.
+- Crear cuentas reales y autenticar contra un servidor. El inicio de sesión actual es solo de demostración.
+- Guardar las preferencias de idioma y tema entre sesiones.
+- Sincronizar o respaldar los lugares fuera del dispositivo.
+- Gestionar automáticamente los archivos de fotos que dejan de estar asociados a un lugar.
+- Grabar la explicación de la demo y agregar su enlace en la sección siguiente.
 
-### 4. Diálogos
-- Confirmar la eliminación de un lugar.
-- Mostrar mensajes de éxito o error.
-- Validar formularios y campos obligatorios.
+## Video de demostración
 
-### 5. Mapa
-- Visualizar los lugares registrados en un mapa.
-- Mostrar marcadores para las ubicaciones.
-- Consultar el nombre y los detalles de un lugar al seleccionar su marcador.
+**Enlace pendiente.** Pablo grabará la demo con su voz y añadirá aquí el enlace cuando esté disponible.
 
-## Mockups de la aplicación
+Guía para la grabación:
 
-Los mockups representan una propuesta inicial de diseño de las pantallas de TravelSnap. Se utilizarán como referencia durante el desarrollo.
+1. Iniciar sesión con `demo@travelsnap.com` y contraseña `travel123`.
+2. Pulsar **+**, completar los campos y guardar un lugar. Explicar que Room genera su ID.
+3. Abrir el detalle y mostrar el ID. Volver al formulario, buscar ese ID y comprobar que los datos se cargan para editar.
+4. Cambiar el nombre, cancelar la confirmación y mostrar que no se modificó. Repetir y aceptar.
+5. Cerrar completamente la app y volver a abrirla; iniciar sesión de nuevo y comprobar que el lugar sigue guardado.
+6. Eliminar el lugar: primero cancelar y después aceptar. Volver a abrir la app para mostrar que no reaparece.
+7. Mostrar el README y mencionar las funciones pendientes, especialmente mapa real y cuentas de usuario.
+
+## Mockups
 
 ![Mockups de TravelSnap](docs/mockups.png)
 
-### Pantallas propuestas
-1. Inicio de sesión o pantalla de bienvenida.
-2. Listado de lugares con buscador y filtros.
-3. Formulario para crear o editar un lugar.
-4. Detalle de un lugar turístico.
-5. Selección de fotografías desde cámara o galería.
-6. Mapa con marcadores.
-7. Diálogo de confirmación para eliminar.
-8. Perfil y configuración.
+Los mockups muestran la propuesta completa. Las tecnologías sugeridas dentro de la imagen no describen necesariamente esta entrega: las pantallas actuales usan XML y el mapa real sigue pendiente.
 
-## Tecnologías propuestas
+## Ejecutar y probar
 
-- Kotlin.
-- Android Studio.
-- Jetpack Compose.
-- Room para almacenamiento local.
-- Google Maps SDK para el mapa.
-- Android Photo Picker para seleccionar imágenes.
-
-## Estructura inicial del proyecto
+Abrir la carpeta del repositorio en Android Studio y sincronizar Gradle. Se conserva SDK 37, Android mínimo 13 y la configuración de Gradle del proyecto. La base de datos no requiere internet ni una cuenta externa.
 
 ```text
-TravelSnap/
-├── app/
-├── docs/
-│   └── mockups.png
-├── README.md
-└── .gitignore
+gradlew.bat assembleDebug testDebugUnitTest
 ```
 
-La estructura definitiva podrá cambiar conforme avance el desarrollo.
+Las pruebas de Android son `PlaceDatabaseTest` y `PlaceCrudTest`. Comprueban la persistencia al cerrar y reabrir la base de datos, la conversión de campos, filtros, favoritos y el CRUD desde el formulario con confirmaciones.
 
-## Plan de trabajo semanal
+```text
+gradlew.bat connectedDebugAndroidTest
+```
 
-- **Semana 1:** Crear el repositorio, documentar la idea y definir los mockups.
-- **Semana 2:** Crear las pantallas principales y la navegación.
-- **Semana 3:** Implementar el CRUD y el almacenamiento local.
-- **Semana 4:** Implementar búsqueda y filtros personalizados.
-- **Semana 5:** Integrar cámara o galería y diálogos.
-- **Semana 6:** Integrar el mapa, realizar pruebas y mejorar la experiencia de usuario.
+Verificado en emulador Android 13: compilación, pruebas unitarias, pruebas de Room y del formulario. También se comprobó que un registro seguía guardado después de detener el proceso y abrir una instancia nueva de la app.
 
+Borrar los datos de la app o desinstalarla elimina la base de datos y los archivos internos. El permiso a una imagen de galería puede dejar de ser válido si el usuario borra esa imagen o revoca el acceso.
 
-## Flujo de trabajo con GitHub
+## Entrega
 
-Los cambios se desarrollarán en ramas independientes. Cada avance se enviará mediante un Pull Request hacia `main` y deberá recibir la revisión requerida antes de integrarse.
-
-## Estado del proyecto
-
-En planificación y diseño inicial.
+La tarea 6 se prepara en `task6-pablo-travelsnap`, a partir de `Dev`, con un PR independiente hacia `main`. El PR de tarea 5 se conserva sin cambios. El PR se titula `Task6-Pablo-TravelSnap` y solicita revisión a `ebarahonautn`. La integración a `main` queda pendiente de su aprobación.
